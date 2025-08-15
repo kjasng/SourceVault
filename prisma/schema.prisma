@@ -7,10 +7,46 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Note {
-  id        Int      @id @default(autoincrement())
-  title     String
-  content   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  storageUsed  BigInt   @default(0)
+  storageLimit BigInt   @default(5368709120) // 5GB in bytes
+  files        File[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([email])
+}
+
+model File {
+  id           String   @id @default(cuid())
+  filename     String
+  originalName String
+  mimeType     String
+  size         BigInt
+  cid          String   // IPFS Content ID
+  encryptedKey String   // Encrypted AES key
+  iv           String   // Initialization vector for encryption
+  tokenIndex   Int      // Which token was used
+  shareToken   String?  @unique // For sharing files
+  isPublic     Boolean  @default(false)
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([cid])
+  @@index([userId])
+  @@index([shareToken])
+}
+
+model TokenUsage {
+  id         Int      @id @default(autoincrement())
+  tokenIndex Int      @unique
+  bytesUsed  BigInt   @default(0)
+  filesCount Int      @default(0)
+  lastUsed   DateTime @updatedAt
+  createdAt  DateTime @default(now())
 }
